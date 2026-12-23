@@ -1,0 +1,26 @@
+:root[data-theme="dark"]{--bg:#071A12;--surface:#0E241B;--raised:#133024;--border:#1E4231;--text:#EAF5EE;--info:#60A5FA;--danger-deep:#F87171}
+*{scrollbar-width:thin;scrollbar-color:var(--g-600) var(--raised)}
+.shell{display:grid;grid-template-columns:264px minmax(0,1fr);grid-auto-rows:max-content;column-gap:24px;min-height:100vh;padding-right:24px}
+.shell>*{grid-column:2;min-width:0}
+.shell>.side{grid-column:1;grid-row:1/span 20;display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--surface);border-right:1px solid var(--border)}
+.shell>header{padding:16px 0}
+.side .btn{justify-content:start;border-color:transparent}.side .btn.active{background:var(--raised);box-shadow:inset 3px 0 var(--g-500)}
+.pill{padding:4px 12px;border-radius:999px;background:var(--raised)}
+tbody tr:nth-child(even){background:var(--raised)}
+.drawer{position:fixed;inset:0 0 0 auto;width:min(420px,100%);overflow:auto;z-index:200;border-radius:0}
+.toasts{position:fixed;top:12px;right:12px;z-index:500;display:grid;gap:8px}
+.hero{background:radial-gradient(60% 60% at 12% 0,rgba(18,161,94,.35),transparent),radial-gradient(50% 50% at 90% 10%,rgba(37,99,235,.3),transparent),#071A12;color:#EAF5EE;padding:96px 0 64px}
+.hero h1{font-size:clamp(2.5rem,8vw,4.5rem);margin:0}
+.top{position:fixed;inset:0 0 auto;height:72px;display:flex;gap:16px;align-items:center;justify-content:flex-end;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);z-index:100}
+section{scroll-margin-top:88px}
+@media(max-width:768px){.shell{display:block;padding:0 16px}.shell>.side{flex-direction:row;overflow-x:auto;margin:0 -16px}.side .btn{flex:none}.top a.anchor{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hero{background-size:140% 140%;animation:drift 18s ease-in-out infinite alternate;overflow:hidden}
+.w{display:inline-block;margin-right:.25em;animation:rise .7s cubic-bezier(.16,1,.3,1) both}
+.late{animation:rise .7s .7s cubic-bezier(.16,1,.3,1) both}
+.mock{display:flex;align-items:flex-end;gap:8px;height:160px;margin-top:32px;padding:16px;border:1px solid #1E4231;border-radius:20px;background:#0E241B;animation:rise .8s .9s both,float 6s 2s ease-in-out infinite}
+.mock i{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(#A3E635,#12A15E);transform-origin:bottom;animation:grow .7s 1.2s both}
+@keyframes drift{to{background-position:100% 100%}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes grow{from{transform:scaleY(0)}}

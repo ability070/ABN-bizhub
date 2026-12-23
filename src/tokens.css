@@ -1,0 +1,12 @@
+:root{--g-500:#12A15E;--g-600:#0E7A4E;--danger-deep:#B91C1C;--info:#2563EB;
+--bg:#FAF7F0;--surface:#FFFFFF;--raised:#F1EADF;--border:#E7DFD2;--text:#1A2421;
+--font-display:"Space Grotesk",sans-serif;--font-body:"Inter",sans-serif;--font-mono:"IBM Plex Mono",monospace;
+--text-sm:.8125rem;--text-ui:.875rem;--text-h3:1.875rem;
+--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--r-md:10px;--r-xl:20px;
+--sh-1:0 1px 2px rgba(7,26,18,.08),0 2px 8px rgba(7,26,18,.06);
+--grad-cta:linear-gradient(135deg,#12A15E,#2FC97E);--grad-pro:linear-gradient(135deg,#F59E0B,#DB2777);
+--z-modal:300;--z-demo:600;--container:1200px}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;letter-spacing:-.02em}
+.money,.ref{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--g-500);outline-offset:2px}

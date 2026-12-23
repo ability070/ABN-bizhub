@@ -1,0 +1,10 @@
+.chat{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;margin:16px 0}
+.chat aside{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+.chat aside .btn{display:grid;text-align:left;padding:8px 12px;flex:none}.chat aside .btn[aria-pressed=true]{background:var(--raised);border-color:var(--g-500)}
+.chat aside small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.back{display:none}
+.msgs{display:flex;flex-direction:column;gap:8px;height:48vh;overflow:auto;padding:4px}
+.bubble{margin:0;max-width:80%;align-self:flex-start;background:var(--raised);color:var(--text);padding:8px 14px;border-radius:16px;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;border:1px solid var(--g-500)}.bubble small{display:block;opacity:.7}
+.fab{position:fixed;left:12px;bottom:12px;z-index:200}.shopchat{position:fixed;left:12px;bottom:68px;width:min(360px,calc(100% - 24px));z-index:200}
+@media(max-width:768px){.chat{grid-template-columns:minmax(0,1fr)}.chat.open aside,.chat:not(.open) section{display:none}.back{display:block}}
