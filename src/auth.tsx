@@ -2,17 +2,22 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Biz, DAY, PLANS, PlanId, blank, naira, uid, useStore } from './store'
 import { Field, Paystack } from './ui'
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
+import { auth, loadBiz, slugTaken } from './firebase'
 export function Login({ register }: { register?: boolean }) {
   const { accounts, set } = useStore(), go = useNavigate()
   const [f, setF] = useState({ email: '', password: '', name: '' }), [err, setErr] = useState('')
   const on = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     const found = Object.values(accounts).find((a) => a.email === f.email.toLowerCase())
-    if (register) {
+    if (auth && !register) {
+      try { const { user } = await signInWithEmailAndPassword(auth, f.email, f.password); await loadBiz(user.uid); go('/app') } catch { setErr('Email or password is wrong. Check both and try again.') }
+    } else if (register) {
       if (found) return setErr('That email already has an account. Log in instead.')
       let slug = f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'
-      if (accounts[slug]) slug += '-' + Date.now()
+      if (accounts[slug] || await slugTaken(slug)) slug += '-' + Date.now()
+      if (auth) try { await createUserWithEmailAndPassword(auth, f.email, f.password) } catch (x) { return setErr((x as Error).message) }
       set({ me: slug, accounts: { ...accounts, [slug]: blank(f.email.toLowerCase(), f.password, f.name, slug) } })
       go('/choose-plan')
     } else {
@@ -53,6 +58,6 @@ export function ChoosePlan({ biz }: { biz: Biz }) {
 export function Forgot() {
   const [sent, setSent] = useState(false)
   return <main className="wrap" style={{ maxWidth: 440 }}><h1>Reset your password</h1>
-    {sent ? <p role="status">Demo mode sends no email. Use Reset demo to restore the demo password.</p> : <form onSubmit={(e) => { e.preventDefault(); setSent(true) }}><Field label="Email" type="email" /><button className="btn primary">Send reset link</button></form>}
+    {sent ? <p role="status">If that email has an account, a reset link is on its way. Demo mode sends no email.</p> : <form onSubmit={(e) => { e.preventDefault(); if (auth) sendPasswordResetEmail(auth, new FormData(e.currentTarget).get('email') as string).catch(() => {}); setSent(true) }}><Field label="Email" name="email" type="email" /><button className="btn primary">Send reset link</button></form>}
     <Link to="/login">Back to log in</Link></main>
 }

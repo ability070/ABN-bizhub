@@ -1,3 +1,4 @@
+import { db, saveMsg } from './firebase'
 import { Biz, Msg, PLANS, Training, naira, uid, useStore } from './store'
 export const appKey = () => localStorage.getItem('abn-key') ?? ''
 const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []
@@ -26,12 +27,18 @@ export async function answer(history: Msg[], tr: Training, biz?: Biz) {
   } catch { /* offline: fall through */ }
   return rules(last, biz)
 }
-export const add = (slug: string, ...m: Msg[]) => useStore.getState().patch(slug, (b) => ({ messages: [...(b.messages ?? []), ...m] }))
-export async function send(slug: string, thread: string, from: Msg['from'], text: string, extra: Partial<Msg> = {}) {
-  add(slug, { id: uid(), thread, from, text, at: Date.now(), ...extra })
-  const s = useStore.getState(), b = s.accounts[slug], support = thread === 'admin'
-  const auto = support ? from === 'business' && s.adminAI.auto : from === 'customer' && b.ai?.auto
-  if (!auto) return
-  const reply = await answer(b.messages!.filter((m) => m.thread === thread), support ? s.adminAI : b.ai!, support ? undefined : b)
-  if (reply) add(slug, { id: uid(), thread, from: support ? 'assistant' : 'business', text: reply, at: Date.now(), ai: true })
+export const add = (slug: string, ...m: Msg[]) => { useStore.getState().patch(slug, (b) => ({ messages: [...(b.messages ?? []).filter((x) => !m.some((n) => n.id === x.id)), ...m] })); m.forEach((x) => saveMsg(slug, x)) }
+export async function autoReply(slug: string, m: Msg, side: 'business' | 'admin') {
+  const s = useStore.getState(), b = s.accounts[slug], support = side === 'admin'
+  const wanted = support ? m.thread === 'admin' && m.from === 'business' && s.adminAI.auto : m.from === 'customer' && b.ai?.auto
+  if (!wanted) return
+  const id = 'ai-' + m.id
+  if (b.messages?.some((x) => x.id === id)) return
+  const reply = await answer(b.messages!.filter((x) => x.thread === m.thread), support ? s.adminAI : b.ai!, support ? undefined : b)
+  if (reply) add(slug, { id, thread: m.thread, from: support ? 'assistant' : 'business', text: reply, at: Date.now(), ai: true })
+}
+export function send(slug: string, thread: string, from: Msg['from'], text: string, extra: Partial<Msg> = {}) {
+  const m: Msg = { id: uid() + Date.now(), thread, from, text, at: Date.now(), ...extra }
+  add(slug, m)
+  if (!db) autoReply(slug, m, thread === 'admin' ? 'admin' : 'business') // offline demo mode
 }

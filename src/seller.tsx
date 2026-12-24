@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Biz, DAY, PLANS, isLive, naira, uid, useStore } from './store'
 import { InstallButton, Report } from './extra'
 import { Inbox, Train, unread } from './inbox'
@@ -8,12 +8,13 @@ import { Sales, Chart } from './sales'
 import { toast, ThemeToggle } from './toast'
 import { ProductForm, Expenses, OnlineStore, Settings } from './pages'
 export default function Seller({ biz }: { biz: Biz }) {
-  const set = useStore((s) => s.set), patch = useStore((s) => s.patch), notices = useStore((s) => s.notices), live = isLive(biz), sub = biz.sub!
+  const set = useStore((s) => s.set), patch = useStore((s) => s.patch), notices = useStore((s) => s.notices), live = isLive(biz), [menu, setMenu] = useState(false), { pathname } = useLocation(), sub = biz.sub!
   const days = Math.max(0, Math.ceil((sub.endsAt - Date.now()) / DAY))
   const locked = biz.suspended ? <div className="card"><h2>This account is suspended</h2></div> : <div className="card"><h2>{sub.status === 'trialing' ? 'Your 7-day trial has ended' : 'Your plan has expired'}</h2><Link to="/choose-plan">Pay {naira(PLANS[sub.plan].price)} now</Link></div>
+  useEffect(() => setMenu(false), [pathname])
   return <div className="shell">
-    <header className="row"><strong>{biz.name}</strong><InstallButton /><ThemeToggle /><span className="money pill">{live ? `${days} days left` : 'Locked'}</span><button className="btn" onClick={() => set({ me: null })}>Log out</button></header>
-    <nav className="side">{['dashboard', 'inbox', 'notifications', 'ai training', 'products', 'sales', 'expenses', 'store', 'subscription', 'settings'].map((p) => <NavLink key={p} className="btn" style={({ isActive }) => ({ display: 'grid', placeItems: 'center', textTransform: 'capitalize', borderColor: isActive ? 'var(--g-500)' : undefined })} to={'/app/' + p.replace(' ', '-')}>{p === 'store' ? 'Online Store' : p}{p === 'inbox' && unread(biz) ? ` (${unread(biz)})` : ''}{p === 'notifications' && newNotices(biz, notices) ? ` (${newNotices(biz, notices)})` : ''}</NavLink>)}</nav>
+    <header className="row"><button className="btn burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? '×' : '☰'}</button><strong>{biz.name}</strong><InstallButton /><ThemeToggle /><span className="money pill">{live ? `${days} days left` : 'Locked'}</span><button className="btn" onClick={() => set({ me: null })}>Log out</button></header>
+    <nav className={menu ? 'side open' : 'side'}>{['dashboard', 'inbox', 'notifications', 'ai training', 'products', 'sales', 'expenses', 'store', 'subscription', 'settings'].map((p) => <NavLink key={p} className="btn" style={({ isActive }) => ({ display: 'grid', placeItems: 'center', textTransform: 'capitalize', borderColor: isActive ? 'var(--g-500)' : undefined })} to={'/app/' + p.replace(' ', '-')}>{p === 'store' ? 'Online Store' : p}{p === 'inbox' && unread(biz) ? ` (${unread(biz)})` : ''}{p === 'notifications' && newNotices(biz, notices) ? ` (${newNotices(biz, notices)})` : ''}</NavLink>)}</nav>
     {live && days <= 3 && <div className="card" role="alert" style={{ borderColor: '#F59E0B' }}><strong>Your {sub.status === 'trialing' ? 'free trial' : 'plan'} ends in {days} {days === 1 ? 'day' : 'days'}</strong>, on {new Date(sub.endsAt).toLocaleDateString('en-NG')}. <Link to="/choose-plan">Pay now to stay open</Link></div>}
     <Routes>
       <Route path="inbox" element={<Inbox biz={biz} />} />

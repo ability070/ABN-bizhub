@@ -45,15 +45,19 @@ export function Expenses({ biz }: P) {
     {list.map((e) => <div className="row" key={e.id}><span>{e.date}, {e.category}, {e.note}</span><span className="money">{naira(e.amount)}</span><button className="btn" onClick={() => setF(e)}>Edit</button><button className="btn" onClick={() => { patch(biz.slug, (b) => ({ expenses: b.expenses.filter((x) => x.id !== e.id) })); toast('Expense deleted', () => patch(biz.slug, (b) => ({ expenses: [...b.expenses, e] }))) }}>Delete</button></div>)}
   </>
 }
+function Bank({ biz }: P) {
+  const patch = useStore((s) => s.patch), v = biz.bank ?? { bank: '', account: '', holder: '' }
+  return <div className="card"><h2>Where customers pay you</h2>{([['bank', 'Bank name'], ['account', 'Account number'], ['holder', 'Account name']] as const).map(([k, l]) => <Field key={k} label={l} value={v[k]} onChange={(e) => patch(biz.slug, () => ({ bank: { ...v, [k]: e.target.value } }))} />)}<p>Add your WhatsApp number in Settings so buyers can text you.</p></div>
+}
 export function OnlineStore({ biz }: P) {
   const patch = useStore((s) => s.patch), [copied, setCopied] = useState(false)
   const url = location.origin + '/s/' + biz.slug
   const colors = ['#12A15E', '#2563EB', '#B45309', '#DB2777', '#4D7C0F', '#0E7490']
-  return <div className="card"><h2>Your store is live</h2><p className="ref">{url}</p>
+  return <><Bank biz={biz} /><div className="card"><h2>Your store is live</h2><p className="ref">{url}</p>
     <div className="row"><button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button><Link to={'/s/' + biz.slug} target="_blank">Preview store</Link></div>
     <h3>Accent colour</h3><div className="row">{(biz.sub!.plan === 'professional' ? colors : colors.slice(0, 1)).map((c) => <button key={c} className="btn" aria-label={'Accent ' + c} aria-pressed={biz.accent === c} style={{ background: c, width: 44, outline: biz.accent === c ? '3px solid var(--text)' : undefined }} onClick={() => patch(biz.slug, () => ({ accent: c }))} />)}</div>
     {biz.sub!.plan === 'professional' && <Field label="Announcement banner" required={false} maxLength={90} value={biz.banner ?? ''} onChange={(e) => patch(biz.slug, () => ({ banner: e.target.value }))} />}
-    <h3>Products</h3>{biz.products.map((p) => <label key={p.id} className="row"><input type="checkbox" style={{ width: 24 }} checked={p.published} onChange={() => patch(biz.slug, (b) => ({ products: b.products.map((x) => x.id === p.id ? { ...x, published: !x.published } : x) }))} />{p.name}</label>)}</div>
+    <h3>Products</h3>{biz.products.map((p) => <label key={p.id} className="row"><input type="checkbox" style={{ width: 24 }} checked={p.published} onChange={() => patch(biz.slug, (b) => ({ products: b.products.map((x) => x.id === p.id ? { ...x, published: !x.published } : x) }))} />{p.name}</label>)}</div></>
 }
 export function Settings({ biz }: P) {
   const { accounts, set, patch } = useStore()

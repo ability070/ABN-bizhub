@@ -19,7 +19,7 @@ export default function App() {
       <Route path="/forgot-password" element={<Forgot />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<Admin />} />
-      {(['inbox', 'updates', 'training'] as const).map((p) => <Route key={p} path={'/admin/' + p} element={<AdminPage key={p} page={p} />} />)}
+      {(['inbox', 'updates', 'training', 'payments'] as const).map((p) => <Route key={p} path={'/admin/' + p} element={<AdminPage key={p} page={p} />} />)}
       <Route path="/admin/businesses/:id" element={<Admin />} />
       <Route path="/choose-plan" element={biz ? <ChoosePlan biz={biz} /> : <Navigate to="/login" />} />
       <Route path="/app/*" element={!biz ? <Navigate to="/login" /> : !biz.sub ? <Navigate to="/choose-plan" /> : <Seller biz={biz} />} />

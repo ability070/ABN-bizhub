@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Biz, Msg, Training, uid, useStore } from './store'
 import { add, answer, appKey, send } from './chat'
 import { Field } from './ui'
+import { markRead } from './firebase'
 import './chat.css'
 export const unread = (b: Biz, forAdmin = false) => (b.messages ?? []).filter((m) => !m.read && (forAdmin ? m.thread === 'admin' && m.from === 'business' : m.from === 'admin' || m.from === 'customer')).length
 
@@ -23,7 +24,8 @@ function Chat({ rows, me }: { rows: Row[]; me: 'business' | 'admin' }) {
   const { accounts, adminAI, patch } = useStore()
   const row = rows.find((r) => r.key === open)
   const fresh = !!row?.list.some((m) => !m.read && m.from !== me)
-  useEffect(() => { if (fresh && row) patch(row.slug, (b) => ({ messages: b.messages?.map((m) => m.thread === row.thread && m.from !== me ? { ...m, read: true } : m) })) }, [fresh, open])
+  useEffect(() => { if (fresh && row) markRead(row.slug, row.list.filter((m) => !m.read && m.from !== me).map((m) => m.id))
+    if (fresh && row) patch(row.slug, (b) => ({ messages: b.messages?.map((m) => m.thread === row.thread && m.from !== me ? { ...m, read: true } : m) })) }, [fresh, open])
   const last = (r: Row) => r.list[r.list.length - 1]
   const shown = rows.filter((r) => r.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (last(b)?.at ?? 0) - (last(a)?.at ?? 0))
   const support = row?.thread === 'admin'

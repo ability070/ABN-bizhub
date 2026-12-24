@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Biz, uid, useStore } from './store'
 import { Field } from './ui'
 import { toast } from './toast'
+import { removeNotice, saveNotice } from './firebase'
 export const newNotices = (b: Biz, n: { at: number }[]) => n.filter((x) => x.at > (b.seen ?? 0)).length
 export function Notices({ biz }: { biz: Biz }) {
   const { notices, patch } = useStore()
@@ -10,7 +11,7 @@ export function Notices({ biz }: { biz: Biz }) {
 }
 export function Broadcast() {
   const { notices, set } = useStore(), [title, setTitle] = useState(''), [text, setText] = useState('')
-  return <><form className="card" onSubmit={(e) => { e.preventDefault(); set({ notices: [{ id: uid(), title, text, at: Date.now() }, ...notices] }); setTitle(''); setText(''); toast('Update sent to all businesses') }}>
+  return <><form className="card" onSubmit={(e) => { e.preventDefault(); const n = { id: uid() + Date.now(), title, text, at: Date.now() }; set({ notices: [n, ...notices] }); saveNotice(n); setTitle(''); setText(''); toast('Update sent to all businesses') }}>
     <h2>Send an update to all businesses</h2><Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} /><Field label="Message" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary">Send update</button></form>
-    {notices.map((n) => <div className="card" key={n.id}><strong>{n.title}</strong><p>{n.text}</p><button className="btn" onClick={() => set({ notices: notices.filter((x) => x.id !== n.id) })}>Delete</button></div>)}</>
+    {notices.map((n) => <div className="card" key={n.id}><strong>{n.title}</strong><p>{n.text}</p><button className="btn" onClick={() => { removeNotice(n.id); set({ notices: notices.filter((x) => x.id !== n.id) }) }}>Delete</button></div>)}</>
 }

@@ -67,3 +67,7 @@ In-app install button, photo uploads (stored in the browser for now: move to fil
 ## Chat, AI and social setup
 Server environment variables (Vercel): APP_KEY (long random string, also typed into Inbox > Social channels), ANTHROPIC_API_KEY, META_PAGE_ID, META_PAGE_TOKEN, META_IG_ID (Instagram account id).
 Demo limits: chats and notifications live in one browser. The shared APP_KEY and single Meta page suit one test business only; replace with per-business logins and tokens.
+
+## Firebase
+1. Create a project, enable Email/Password sign-in and Firestore, add a web app.
+2. Copy .env.example to .env.local and fill it in. 3. Paste firestore.rules into Firestore > Rules.

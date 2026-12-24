@@ -26,7 +26,7 @@ export function Sales({ biz }: { biz: Biz }) {
   }
   return <>
     <div className="grid">
-      <label>Status<br /><select className="btn" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label>
+      <label>Status<br /><select className="btn" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All</option><option value="pending">Awaiting confirmation</option><option value="paid">Paid</option><option value="refunded">Refunded</option></select></label>
       <label>Product<br /><select className="btn" value={item} onChange={(e) => setItem(e.target.value)}><option value="">All</option>{[...new Set(biz.orders.map((o) => o.item))].map((n) => <option key={n}>{n}</option>)}</select></label>
       <Field label="From" type="date" required={false} value={from} onChange={(e) => setFrom(e.target.value)} />
       <Field label="To" type="date" required={false} value={to} onChange={(e) => setTo(e.target.value)} /></div>
@@ -35,6 +35,7 @@ export function Sales({ biz }: { biz: Biz }) {
     {!rows.length ? <p>No sales match.</p> : <div className="card scroll"><table><tbody>{rows.map((o) => <tr key={o.ref}><td><button className="btn ref" onClick={() => setOpen(o.ref)}>{o.ref}</button></td><td>{o.buyer}</td><td>{o.qty} × {o.item}</td><td className="money">{naira(o.total)}</td><td>{o.status}</td></tr>)}</tbody></table></div>}
     {sel && <aside className="drawer card" role="dialog" aria-label="Order details" onKeyDown={(e) => e.key === 'Escape' && setOpen('')}><button className="btn" autoFocus onClick={() => setOpen('')}>Close</button>
       <h2 className="ref">{sel.ref}</h2><p>{sel.buyer}, {sel.phone}</p><p>{sel.qty} × {sel.item}</p><p className="big">{naira(sel.total)}</p><p>{new Date(sel.at).toLocaleString('en-NG')}, {sel.status}</p>
+      {sel.status === 'pending' && <button className="btn primary" onClick={() => { patch(biz.slug, (b) => ({ orders: b.orders.map((x) => x.ref === sel.ref ? { ...x, status: 'paid' } : x), products: b.products.map((p) => p.name === sel.item ? { ...p, stock: Math.max(0, p.stock - sel.qty) } : p) })); toast('Payment confirmed') }}>Confirm money received</button>}
       {sel.status === 'paid' && <button className="btn" onClick={() => { patch(biz.slug, (b) => ({ orders: b.orders.map((x) => x.ref === sel.ref ? { ...x, status: 'refunded' } : x) })); toast('Order marked refunded') }}>Mark refunded</button>}</aside>}
   </>
 }
