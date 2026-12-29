@@ -1,4 +1,4 @@
-import { db, saveMsg } from './firebase'
+import { db, requestReply, saveMsg } from './firebase'
 import { Biz, Msg, PLANS, Training, naira, uid, useStore } from './store'
 export const appKey = () => localStorage.getItem('abn-key') ?? ''
 const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []
@@ -27,9 +27,10 @@ export async function answer(history: Msg[], tr: Training, biz?: Biz) {
   } catch { /* offline: fall through */ }
   return rules(last, biz)
 }
-export const add = (slug: string, ...m: Msg[]) => { useStore.getState().patch(slug, (b) => ({ messages: [...(b.messages ?? []).filter((x) => !m.some((n) => n.id === x.id)), ...m] })); m.forEach((x) => saveMsg(slug, x)) }
+export const add = (slug: string, ...m: Msg[]) => { useStore.getState().patch(slug, (b) => ({ messages: [...(b.messages ?? []).filter((x) => !m.some((n) => n.id === x.id)), ...m] })); return Promise.all(m.map((x) => saveMsg(slug, x))) }
 export async function autoReply(slug: string, m: Msg, side: 'business' | 'admin') {
   const s = useStore.getState(), b = s.accounts[slug], support = side === 'admin'
+  if (db && !support) return // customer replies come from the server
   const wanted = support ? m.thread === 'admin' && m.from === 'business' && s.adminAI.auto : m.from === 'customer' && b.ai?.auto
   if (!wanted) return
   const id = 'ai-' + m.id
@@ -39,6 +40,6 @@ export async function autoReply(slug: string, m: Msg, side: 'business' | 'admin'
 }
 export function send(slug: string, thread: string, from: Msg['from'], text: string, extra: Partial<Msg> = {}) {
   const m: Msg = { id: uid() + Date.now(), thread, from, text, at: Date.now(), ...extra }
-  add(slug, m)
+  add(slug, m).then(() => { if (db && from === 'customer' && thread !== 'admin') requestReply(slug) })
   if (!db) autoReply(slug, m, thread === 'admin' ? 'admin' : 'business') // offline demo mode
 }

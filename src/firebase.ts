@@ -14,7 +14,7 @@ const failed = () => toast('Online save or load failed. Check your Firestore rul
 const put = (slug: string, fn: (b: Biz) => Partial<Biz>) => useStore.getState().patch(slug, fn)
 
 // ---------- chat ----------
-export const saveMsg = (slug: string, m: Msg) => { if (db) setDoc(doc(db, 'stores', slug, 'messages', m.id), clean(m)).catch(failed) }
+export const saveMsg = (slug: string, m: Msg) => { return db ? setDoc(doc(db, 'stores', slug, 'messages', m.id), clean(m)).catch(failed) : Promise.resolve() }
 export const markRead = (slug: string, ids: string[]) => { if (db) ids.forEach((id) => updateDoc(doc(db, 'stores', slug, 'messages', id), { read: true }).catch(() => {})) }
 function listen(slug: string, q: Query, side: 'business' | 'admin' | 'customer') {
   const since = Date.now()
@@ -32,6 +32,19 @@ export async function customerId() {
   if (!auth) return 'web-' + Math.random().toString(36).slice(2, 10)
   await auth.authStateReady()
   return (auth.currentUser ?? (await signInAnonymously(auth)).user).uid
+}
+
+export async function requestReply(slug: string) {
+  if (!auth?.currentUser) return
+  await fetch('/api/reply', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify({ slug }) }).catch(() => {})
+}
+
+// ---------- order status ----------
+export const setOrderStatus = (slug: string, ref: string, status: Order['status']) => { if (db) updateDoc(doc(db, 'stores', slug, 'orders', ref), { status }).catch(() => toast('The customer could not be updated. Check your Firestore rules.')) }
+export function watchOrder(slug: string, ref: string, show: (o: Order) => void) {
+  let stop: (() => void) | undefined, gone = false
+  auth?.authStateReady().then(() => { if (!gone && db) stop = onSnapshot(doc(db, 'stores', slug, 'orders', ref), (s) => { if (s.exists()) show(s.data() as Order) }, () => {}) })
+  return () => { gone = true; stop?.() }
 }
 
 // ---------- notifications ----------

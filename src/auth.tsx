@@ -14,6 +14,7 @@ export function Login({ register }: { register?: boolean }) {
     if (auth && !register) {
       try { const { user } = await signInWithEmailAndPassword(auth, f.email, f.password); await loadBiz(user.uid); go('/app') } catch { setErr('Email or password is wrong. Check both and try again.') }
     } else if (register) {
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(f.password)) return setErr('Use at least 8 characters with a capital letter, a small letter, a number and a sign such as ! or @.')
       if (found) return setErr('That email already has an account. Log in instead.')
       let slug = f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'store'
       if (accounts[slug] || await slugTaken(slug)) slug += '-' + Date.now()
@@ -30,6 +31,7 @@ export function Login({ register }: { register?: boolean }) {
       {register && <Field label="Business name" value={f.name} onChange={on('name')} />}
       <Field label="Email" type="email" value={f.email} onChange={on('email')} />
       <Field label="Password" type="password" minLength={8} value={f.password} onChange={on('password')} />
+      {register && <small>At least 8 characters: capital letter, small letter, number and sign.</small>}
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn primary">{register ? 'Create account' : 'Log in'}</button>
     </form>

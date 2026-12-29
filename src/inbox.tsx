@@ -45,7 +45,7 @@ function Chat({ rows, me }: { rows: Row[]; me: 'business' | 'admin' }) {
     <section>{row ? <><div className="row"><button className="btn back" onClick={() => setOpen('')}>Back</button><h2>{row.name}</h2></div>
       <Bubbles list={row.list} mine={(m) => me === 'admin' ? m.from !== 'business' : m.from !== 'customer' && m.from !== 'admin' && m.from !== 'assistant'} />
       {err && <p className="err" role="alert">{err}</p>}
-      <Composer key={row.key} onSend={reply} suggest={me === 'business' && support ? undefined : () => answer(row.list, me === 'admin' ? adminAI : accounts[row.slug].ai ?? { style: '', pairs: [], auto: false }, me === 'admin' ? undefined : accounts[row.slug])} /></> : <p>Choose a chat to start.</p>}</section></div>
+      <Composer key={row.key} onSend={reply} suggest={me === 'business' && (support || accounts[row.slug].sub?.plan !== 'professional') ? undefined : () => answer(row.list, me === 'admin' ? adminAI : accounts[row.slug].ai ?? { style: '', pairs: [], auto: false }, me === 'admin' ? undefined : accounts[row.slug])} /></> : <p>Choose a chat to start.</p>}</section></div>
 }
 const CHANNELS = ['WhatsApp', 'Instagram', 'Facebook', 'TikTok']
 export function Inbox({ biz }: { biz: Biz }) {

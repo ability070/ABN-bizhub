@@ -9,18 +9,19 @@ import { toast, ThemeToggle } from './toast'
 import { ProductForm, Expenses, OnlineStore, Settings } from './pages'
 export default function Seller({ biz }: { biz: Biz }) {
   const set = useStore((s) => s.set), patch = useStore((s) => s.patch), notices = useStore((s) => s.notices), live = isLive(biz), [menu, setMenu] = useState(false), { pathname } = useLocation(), sub = biz.sub!
+  const pro = sub.plan === 'professional'
   const days = Math.max(0, Math.ceil((sub.endsAt - Date.now()) / DAY))
   const locked = biz.suspended ? <div className="card"><h2>This account is suspended</h2></div> : <div className="card"><h2>{sub.status === 'trialing' ? 'Your 7-day trial has ended' : 'Your plan has expired'}</h2><Link to="/choose-plan">Pay {naira(PLANS[sub.plan].price)} now</Link></div>
   useEffect(() => setMenu(false), [pathname])
   return <div className="shell">
     <header className="row"><button className="btn burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? '×' : '☰'}</button><strong>{biz.name}</strong><InstallButton /><ThemeToggle /><span className="money pill">{live ? `${days} days left` : 'Locked'}</span><button className="btn" onClick={() => set({ me: null })}>Log out</button></header>
-    <nav className={menu ? 'side open' : 'side'}>{['dashboard', 'inbox', 'notifications', 'ai training', 'products', 'sales', 'expenses', 'store', 'subscription', 'settings'].map((p) => <NavLink key={p} className="btn" style={({ isActive }) => ({ display: 'grid', placeItems: 'center', textTransform: 'capitalize', borderColor: isActive ? 'var(--g-500)' : undefined })} to={'/app/' + p.replace(' ', '-')}>{p === 'store' ? 'Online Store' : p}{p === 'inbox' && unread(biz) ? ` (${unread(biz)})` : ''}{p === 'notifications' && newNotices(biz, notices) ? ` (${newNotices(biz, notices)})` : ''}</NavLink>)}</nav>
+    <nav className={menu ? 'side open' : 'side'}>{['dashboard', 'inbox', 'notifications', 'ai training', 'products', 'sales', 'expenses', 'store', 'subscription', 'settings'].filter((p) => pro || p !== 'ai training').map((p) => <NavLink key={p} className="btn" style={({ isActive }) => ({ display: 'grid', placeItems: 'center', textTransform: 'capitalize', borderColor: isActive ? 'var(--g-500)' : undefined })} to={'/app/' + p.replace(' ', '-')}>{p === 'store' ? 'Online Store' : p}{p === 'inbox' && unread(biz) ? ` (${unread(biz)})` : ''}{p === 'notifications' && newNotices(biz, notices) ? ` (${newNotices(biz, notices)})` : ''}</NavLink>)}</nav>
     {live && days <= 3 && <div className="card" role="alert" style={{ borderColor: '#F59E0B' }}><strong>Your {sub.status === 'trialing' ? 'free trial' : 'plan'} ends in {days} {days === 1 ? 'day' : 'days'}</strong>, on {new Date(sub.endsAt).toLocaleDateString('en-NG')}. <Link to="/choose-plan">Pay now to stay open</Link></div>}
     {!biz.bank?.account && <p className="card err" role="alert">Customers cannot pay you yet. <Link to="/app/store">Add your bank details</Link></p>}
       <Routes>
       <Route path="inbox" element={<Inbox biz={biz} />} />
       <Route path="notifications" element={<Notices biz={biz} />} />
-      <Route path="ai-training" element={<Train biz={biz} value={biz.ai ?? { style: '', pairs: [], auto: false }} save={(ai) => patch(biz.slug, () => ({ ai }))} />} />
+      <Route path="ai-training" element={pro ? <Train biz={biz} value={biz.ai ?? { style: '', pairs: [], auto: true }} save={(ai) => patch(biz.slug, () => ({ ai }))} /> : <Navigate to="/app/subscription" replace />} />
       <Route index element={<Navigate to="dashboard" replace />} />
       <Route path="dashboard" element={<Dashboard biz={biz} />} />
       <Route path="products" element={live ? <Products biz={biz} /> : locked} />

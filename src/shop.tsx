@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { Biz, Product, isLive, naira, uid, useStore } from './store'
 import { Field } from './ui'
-import { customerId, placeOrder, watchChat, watchStore } from './firebase'
+import { customerId, placeOrder, watchChat, watchOrder, watchStore } from './firebase'
 import { waNumber } from './extra'
 import './shop.css'
 import { Bubbles, Composer } from './inbox'
@@ -24,7 +24,7 @@ export default function Shop() {
       <Route index element={isLive(biz) ? <List biz={biz} /> : closed} />
       <Route path="p/:id" element={isLive(biz) ? <Detail biz={biz} /> : closed} />
       <Route path="order/:ref" element={<Receipt biz={biz} />} />
-    </Routes><footer>Pay the seller by bank transfer{!pro && ' · Powered by ABN BizHub'}</footer></main>{isLive(biz) && <ShopChat key={slug} biz={biz} />}</div>
+    </Routes><footer>{(JSON.parse(localStorage.getItem('abn-orders-' + biz.slug) ?? '[]') as string[]).map((r) => <p key={r}><Link to={`/s/${biz.slug}/order/${r}`}>Check order {r}</Link></p>)}Pay the seller by bank transfer{!pro && ' · Powered by ABN BizHub'}</footer></main>{isLive(biz) && <ShopChat key={slug} biz={biz} />}</div>
 }
 function ShopChat({ biz }: { biz: Biz }) {
   const k = 'abn-chat2-' + biz.slug
@@ -51,9 +51,11 @@ function Detail({ biz }: { biz: Biz }) {
   const [f, setF] = useState({ name: '', phone: '', email: '' }), [qty, setQty] = useState(1), [paying, setPaying] = useState(false), [shot, setShot] = useState(0)
   if (!p) return <p>That product is no longer available.</p>
   async function paid() {
-    const ref = 'ABN-' + uid()
+    const ref = 'ABN-' + uid() + Date.now().toString(36), customer = await customerId()
     patch(biz.slug, (b) => ({ orders: [{ ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }, ...b.orders] }))
-    try { await placeOrder(biz.slug, { ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }) } catch { return alert('Your order did not reach the seller. Check your connection and tap “I have paid” again.') }
+    try { await placeOrder(biz.slug, { customer, ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }) } catch { return alert('Your order did not reach the seller. Check your connection and tap “I have paid” again.') }
+    const k = 'abn-orders-' + biz.slug
+    localStorage.setItem(k, JSON.stringify([ref, ...JSON.parse(localStorage.getItem(k) ?? '[]')].slice(0, 5)))
     sessionStorage.setItem('abn-order-' + ref, JSON.stringify({ ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }))
     go(`/s/${biz.slug}/order/${ref}`)
     if (biz.whatsapp) window.location.assign(`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello ${biz.name}, I have paid ${naira(p!.price * qty)} for ${qty} × ${p!.name}. My name is ${f.name}. Order ${ref}.`)}`)
@@ -72,6 +74,8 @@ function Detail({ biz }: { biz: Biz }) {
       <p className="row">{biz.bank?.account && <button className="btn primary" onClick={paid}>I have paid</button>}<button className="btn" onClick={() => setPaying(false)}>Cancel</button></p></div></div>}</div></div>
 }
 function Receipt({ biz }: { biz: Biz }) {
-  const { ref } = useParams(), o = biz.orders.find((x) => x.ref === ref) ?? (JSON.parse(sessionStorage.getItem('abn-order-' + ref) ?? 'null') as Biz['orders'][number] | null)
+  const { ref } = useParams(), [live, setLive] = useState<Biz['orders'][number] | null>(null)
+  useEffect(() => watchOrder(biz.slug, ref!, setLive), [biz.slug, ref])
+  const o = live ?? biz.orders.find((x) => x.ref === ref) ?? (JSON.parse(sessionStorage.getItem('abn-order-' + ref) ?? 'null') as Biz['orders'][number] | null)
   return o ? <div className="card" style={{ margin: '24px 0' }}><h2>{o.status === 'paid' ? 'Payment confirmed' : o.status === 'pending' ? 'Waiting for the seller to confirm' : 'Order refunded'}</h2><p>{o.qty} × {o.item}</p><p className="big">{naira(o.total)}</p><p className="ref">{o.ref}</p>{biz.whatsapp && <p><a className="btn primary" href={`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello, I paid ${naira(o.total)} for ${o.qty} × ${o.item}. Order ${o.ref}.`)}`}>Text the seller on WhatsApp</a></p>}<Link to={'/s/' + biz.slug}>Continue shopping</Link></div> : <p>We could not find that order.</p>
 }
