@@ -16,7 +16,8 @@ export default function Seller({ biz }: { biz: Biz }) {
     <header className="row"><button className="btn burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? '×' : '☰'}</button><strong>{biz.name}</strong><InstallButton /><ThemeToggle /><span className="money pill">{live ? `${days} days left` : 'Locked'}</span><button className="btn" onClick={() => set({ me: null })}>Log out</button></header>
     <nav className={menu ? 'side open' : 'side'}>{['dashboard', 'inbox', 'notifications', 'ai training', 'products', 'sales', 'expenses', 'store', 'subscription', 'settings'].map((p) => <NavLink key={p} className="btn" style={({ isActive }) => ({ display: 'grid', placeItems: 'center', textTransform: 'capitalize', borderColor: isActive ? 'var(--g-500)' : undefined })} to={'/app/' + p.replace(' ', '-')}>{p === 'store' ? 'Online Store' : p}{p === 'inbox' && unread(biz) ? ` (${unread(biz)})` : ''}{p === 'notifications' && newNotices(biz, notices) ? ` (${newNotices(biz, notices)})` : ''}</NavLink>)}</nav>
     {live && days <= 3 && <div className="card" role="alert" style={{ borderColor: '#F59E0B' }}><strong>Your {sub.status === 'trialing' ? 'free trial' : 'plan'} ends in {days} {days === 1 ? 'day' : 'days'}</strong>, on {new Date(sub.endsAt).toLocaleDateString('en-NG')}. <Link to="/choose-plan">Pay now to stay open</Link></div>}
-    <Routes>
+    {!biz.bank?.account && <p className="card err" role="alert">Customers cannot pay you yet. <Link to="/app/store">Add your bank details</Link></p>}
+      <Routes>
       <Route path="inbox" element={<Inbox biz={biz} />} />
       <Route path="notifications" element={<Notices biz={biz} />} />
       <Route path="ai-training" element={<Train biz={biz} value={biz.ai ?? { style: '', pairs: [], auto: false }} save={(ai) => patch(biz.slug, () => ({ ai }))} />} />

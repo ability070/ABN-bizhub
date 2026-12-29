@@ -10,7 +10,9 @@ import { send } from './chat'
 export default function Shop() {
   const { slug = '' } = useParams()
   const biz = useStore((s) => s.accounts[slug])
-  useEffect(() => watchStore(slug), [slug])
+  const [checked, setChecked] = useState(false)
+  useEffect(() => watchStore(slug, () => setChecked(true)), [slug])
+  if (!biz && !checked) return <main className="wrap"><p role="status">Opening store</p></main>
   if (!biz) return <main className="wrap"><h1>Store not found.</h1></main>
   const closed = <><h2>This store is unavailable right now.</h2><p>Please check back later.</p></>
   const pro = biz.sub?.plan === 'professional'
@@ -51,8 +53,10 @@ function Detail({ biz }: { biz: Biz }) {
   async function paid() {
     const ref = 'ABN-' + uid()
     patch(biz.slug, (b) => ({ orders: [{ ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }, ...b.orders] }))
-    try { await placeOrder(biz.slug, { ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }) } catch { alert('Your order did not reach the seller. Please send them a message.') }
+    try { await placeOrder(biz.slug, { ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }) } catch { return alert('Your order did not reach the seller. Check your connection and tap “I have paid” again.') }
+    sessionStorage.setItem('abn-order-' + ref, JSON.stringify({ ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }))
     go(`/s/${biz.slug}/order/${ref}`)
+    if (biz.whatsapp) window.location.assign(`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello ${biz.name}, I have paid ${naira(p!.price * qty)} for ${qty} × ${p!.name}. My name is ${f.name}. Order ${ref}.`)}`)
   }
   return <div className="detail"><div>{p.images?.[shot] ? <img className="pic" src={p.images[shot]} alt={p.name} /> : <Pic p={p} />}
     <div className="thumbs">{(p.images?.length ?? 0) > 1 && p.images!.map((src, i) => <button key={i} className="btn" style={{ padding: 0 }} aria-label={'Photo ' + (i + 1)} onClick={() => setShot(i)}><img src={src} alt="" /></button>)}</div></div>
@@ -64,10 +68,10 @@ function Detail({ biz }: { biz: Biz }) {
       <Field label="Quantity" type="number" min={1} max={p.stock} value={qty} onChange={(e) => setQty(+e.target.value)} />
       <button className="btn buy">Buy for {naira(p.price * qty)}</button></form>}
     {paying && <div className="scrim"><div className="card" role="dialog" aria-modal="true" aria-label="Pay the seller"><h2>Pay {naira(p.price * qty)}</h2>
-      {biz.bank?.account ? <><p>Transfer to {biz.bank.holder}, {biz.bank.bank}</p><p className="pay">{biz.bank.account}</p><button className="btn" onClick={() => navigator.clipboard.writeText(biz.bank!.account)}>Copy account number</button></> : <p>This seller has not added bank details. Message them before paying.</p>}
-      <p className="row"><button className="btn primary" disabled={!biz.bank?.account} onClick={paid}>I have paid</button><button className="btn" onClick={() => setPaying(false)}>Cancel</button></p></div></div>}</div></div>
+      {biz.bank?.account ? <><p>Transfer to {biz.bank.holder}, {biz.bank.bank}</p><p className="pay">{biz.bank.account}</p><button className="btn" onClick={() => navigator.clipboard.writeText(biz.bank!.account)}>Copy account number</button></> : <><p>This seller is not taking transfers yet. Please do not send money.</p>{biz.whatsapp && <p><a className="btn primary" href={`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello, I want to buy ${qty} × ${p.name}. How do I pay?`)}`}>Ask on WhatsApp</a></p>}</>}
+      <p className="row">{biz.bank?.account && <button className="btn primary" onClick={paid}>I have paid</button>}<button className="btn" onClick={() => setPaying(false)}>Cancel</button></p></div></div>}</div></div>
 }
 function Receipt({ biz }: { biz: Biz }) {
-  const { ref } = useParams(), o = biz.orders.find((x) => x.ref === ref)
+  const { ref } = useParams(), o = biz.orders.find((x) => x.ref === ref) ?? (JSON.parse(sessionStorage.getItem('abn-order-' + ref) ?? 'null') as Biz['orders'][number] | null)
   return o ? <div className="card" style={{ margin: '24px 0' }}><h2>{o.status === 'paid' ? 'Payment confirmed' : o.status === 'pending' ? 'Waiting for the seller to confirm' : 'Order refunded'}</h2><p>{o.qty} × {o.item}</p><p className="big">{naira(o.total)}</p><p className="ref">{o.ref}</p>{biz.whatsapp && <p><a className="btn primary" href={`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello, I paid ${naira(o.total)} for ${o.qty} × ${o.item}. Order ${o.ref}.`)}`}>Text the seller on WhatsApp</a></p>}<Link to={'/s/' + biz.slug}>Continue shopping</Link></div> : <p>We could not find that order.</p>
 }

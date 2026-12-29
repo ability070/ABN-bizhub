@@ -5,7 +5,7 @@ import { AdminInbox, Train, unread } from './inbox'
 import { Broadcast } from './notices'
 import { Field } from './ui'
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { auth, isAdmin } from './firebase'
+import { auth, billing, isAdmin } from './firebase'
 const status = (b: Biz) => b.suspended ? 'suspended' : !b.sub ? 'no plan' : isLive(b) ? b.sub.status : 'expired'
 export function AdminLogin() {
   const set = useStore((s) => s.set), go = useNavigate()
@@ -13,11 +13,11 @@ export function AdminLogin() {
   return <main className="wrap" style={{ maxWidth: 440 }}><h1>Admin log in</h1>
     <form onSubmit={async (e) => { e.preventDefault()
       if (auth) { try { const { user } = await signInWithEmailAndPassword(auth, email, pw); if (await isAdmin(user.uid)) { set({ admin: true }); go('/admin') } else { await signOut(auth); setErr(true) } } catch { setErr(true) } return }
-      if (email === 'admin@abnbizhub.demo' && pw === 'Admin@1234') { set({ admin: true }); go('/admin') } else setErr(true) }}>
+}}>
       <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <Field label="Password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
       {err && <p className="err" role="alert">Email or password is wrong.</p>}
-      <button className="btn primary">Log in</button></form><p>Demo: admin@abnbizhub.demo / Admin@1234</p></main>
+      <button className="btn primary">Log in</button></form></main>
 }
 export function AdminPage({ page }: { page: 'inbox' | 'updates' | 'training' | 'payments' }) {
   const { admin, adminAI, paystackKey, set } = useStore()
@@ -36,7 +36,7 @@ export default function Admin() {
   const months = pays.reduce<Record<string, number>>((m, p) => { const k = new Date(p.at).toISOString().slice(0, 7); m[k] = (m[k] ?? 0) + p.amount; return m }, {})
   const rows = id ? all.filter((b) => b.slug === id) : all.filter((b) => (b.name + status(b) + (b.sub?.plan ?? '')).toLowerCase().includes(q.toLowerCase()))
   return <main className="wrap"><div className="row"><h1>Admin</h1><button className="btn" onClick={() => set({ admin: false })}>Log out</button></div>
-    <nav className="row"><Link className="btn" to="/admin/inbox">Inbox ({all.reduce((n, b) => n + unread(b, true), 0)} unread)</Link><Link className="btn" to="/admin/updates">Send updates</Link><Link className="btn" to="/admin/training">AI training</Link><Link className="btn" to="/admin/payments">Paystack key</Link></nav>
+    <nav className="row"><Link className="btn" to="/admin/inbox">Inbox ({all.reduce((n, b) => n + unread(b, true), 0)} unread)</Link><Link className="btn" to="/admin/updates">Send updates</Link><Link className="btn" to="/admin/training">AI training</Link></nav>
     {id ? <Link to="/admin">All businesses</Link> : <>
       <div className="grid">{stats.map(([k, v]) => <div className="card" key={k}>{k}<div className="big">{v}</div></div>)}</div>
       <div className="grid"><div className="card"><h2>Revenue by month</h2>{Object.entries(months).sort().map(([m, v]) => <div key={m}>{m} <span className="money">{naira(v)}</span><div style={{ height: 8, background: 'var(--g-500)', width: `${(v / Math.max(...Object.values(months))) * 100}%` }} /></div>)}</div>
@@ -46,7 +46,7 @@ export default function Admin() {
     {!rows.length && <p>No business matches.</p>}
     {rows.map((b) => <div className="card row" key={b.slug}><Link to={'/admin/businesses/' + b.slug}>{b.name}</Link><span>{b.sub ? PLANS[b.sub.plan].name : ''} {status(b)}</span>
       {id && <span>{b.email}, {b.products.length} products, {b.orders.length} orders</span>}
-      <button className="btn" onClick={() => confirm(`${b.suspended ? 'Reactivate' : 'Suspend'} ${b.name}?`) && patch(b.slug, () => ({ suspended: !b.suspended }))}>{b.suspended ? 'Reactivate' : 'Suspend'}</button>
-      {b.sub?.status === 'trialing' && <button className="btn" onClick={() => patch(b.slug, () => ({ sub: { ...b.sub!, endsAt: Math.max(Date.now(), b.sub!.endsAt) + 7 * DAY } }))}>Extend trial 7 days</button>}</div>)}
+      <button className="btn" onClick={() => confirm(`${b.suspended ? 'Reactivate' : 'Suspend'} ${b.name}?`) && billing(b.slug, { action: b.suspended ? 'unsuspend' : 'suspend' }).catch((x) => alert(x.message))}>{b.suspended ? 'Reactivate' : 'Suspend'}</button>
+      {b.sub?.status === 'trialing' && <button className="btn" onClick={() => billing(b.slug, { action: 'extend' }).catch((x) => alert(x.message))}>Extend trial 7 days</button>}</div>)}
   </main>
 }

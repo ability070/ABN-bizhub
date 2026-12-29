@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Biz, DAY, PLANS, PlanId, blank, naira, uid, useStore } from './store'
 import { Field, Paystack } from './ui'
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
-import { auth, loadBiz, slugTaken } from './firebase'
+import { auth, billing, loadBiz, slugTaken } from './firebase'
 export function Login({ register }: { register?: boolean }) {
   const { accounts, set } = useStore(), go = useNavigate()
   const [f, setF] = useState({ email: '', password: '', name: '' }), [err, setErr] = useState('')
@@ -35,29 +35,29 @@ export function Login({ register }: { register?: boolean }) {
     </form>
     <p>{register ? <Link to="/login">Log in</Link> : <Link to="/register">Create an account</Link>}</p>
     {!register && <p><Link to="/forgot-password">Forgot password?</Link></p>}
-    {!register && <p>Demo: ability@abnbizhub.demo / Demo@1234</p>}
   </main>
 }
 export function ChoosePlan({ biz }: { biz: Biz }) {
   const patch = useStore((s) => s.patch), go = useNavigate()
   const [paying, setPaying] = useState<PlanId | null>(null)
-  const start = (plan: PlanId, status: 'trialing' | 'active') => {
-    patch(biz.slug, (b) => ({ payments: status === 'active' ? [{ ref: 'SUB-' + uid(), plan, amount: PLANS[plan].price, at: Date.now() }, ...b.payments] : b.payments, sub: { plan, status, endsAt: status === 'trialing' ? Date.now() + 7 * DAY : Math.max(Date.now(), biz.sub?.status === 'active' ? biz.sub.endsAt : 0) + 30 * DAY } }))
-    go('/app')
+  const [problem, setProblem] = useState('')
+  async function change(body: { action: string; plan?: PlanId; reference?: string }) {
+    setPaying(null); setProblem('Please wait')
+    try { await billing(biz.slug, body); go('/app') } catch (x) { setProblem((x as Error).message + (body.reference ? `. If you were charged, keep this reference: ${body.reference}` : '')) }
   }
-  return <main className="wrap"><h1>Choose your plan</h1><div className="grid">
+  return <main className="wrap"><h1>Choose your plan</h1><p role="status">{problem}</p><div className="grid">
     {(Object.keys(PLANS) as PlanId[]).map((id) => <div className="card" key={id}><h2>{PLANS[id].name}</h2><p className="big">{naira(PLANS[id].price)}</p><p>{id === 'professional' ? 'Unlimited products, sales and profit reports, CSV export, store banner and 6 colours' : 'Up to 25 products, dashboard, expenses and your own store'}</p>
       <div className="row">
-        {!biz.sub && <button className="btn primary" onClick={() => start(id, 'trialing')}>Start 7-day free trial</button>}
+        {!biz.sub && <button className="btn primary" onClick={() => change({ action: 'trial', plan: id })}>Start 7-day free trial</button>}
         <button className={id === 'professional' ? 'btn pro' : 'btn'} onClick={() => setPaying(id)}>{biz.sub ? 'Pay now' : 'Pay now, skip trial'}</button>
       </div></div>)}
   </div>
-    {paying && <Paystack amount={PLANS[paying].price} onClose={() => setPaying(null)} onPaid={() => start(paying, 'active')} />}
+    {paying && <Paystack amount={PLANS[paying].price} onClose={() => setPaying(null)} meta={{ uid: auth!.currentUser!.uid, plan: paying }} onPaid={(reference) => change({ action: 'verify', reference })} />}
   </main>
 }
 export function Forgot() {
   const [sent, setSent] = useState(false)
   return <main className="wrap" style={{ maxWidth: 440 }}><h1>Reset your password</h1>
-    {sent ? <p role="status">If that email has an account, a reset link is on its way. Demo mode sends no email.</p> : <form onSubmit={(e) => { e.preventDefault(); if (auth) sendPasswordResetEmail(auth, new FormData(e.currentTarget).get('email') as string).catch(() => {}); setSent(true) }}><Field label="Email" name="email" type="email" /><button className="btn primary">Send reset link</button></form>}
+    {sent ? <p role="status">If that email has an account, a reset link is on its way.</p> : <form onSubmit={(e) => { e.preventDefault(); if (auth) sendPasswordResetEmail(auth, new FormData(e.currentTarget).get('email') as string).catch(() => {}); setSent(true) }}><Field label="Email" name="email" type="email" /><button className="btn primary">Send reset link</button></form>}
     <Link to="/login">Back to log in</Link></main>
 }

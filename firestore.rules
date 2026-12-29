@@ -8,6 +8,14 @@ service cloud.firestore {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow write: if signedIn() && request.auth.uid == uid;
     }
+    // no "write" rules here: only the server can change plans and payments
+    match /subscriptions/{uid} {
+      allow get: if true;
+      allow list: if isAdmin();
+    }
+    match /payments/{ref} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
     match /notices/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();

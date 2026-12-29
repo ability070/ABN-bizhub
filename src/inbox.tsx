@@ -68,7 +68,7 @@ export function Inbox({ biz }: { biz: Biz }) {
   return <><Chat rows={rows} me="business" />
     <div className="card"><h2>Social channels</h2>
       <Field label="App key from your developer" type="password" required={false} value={key} onChange={(e) => { setKey(e.target.value); localStorage.setItem('abn-key', e.target.value) }} />
-      <div className="row"><button className="btn primary" onClick={sync}>Fetch Facebook and Instagram messages</button><button className="btn" onClick={() => send(biz.slug, 'demo-' + uid(), 'customer', 'How much is the tote bag?', { name: 'Sample customer' })}>Add a sample message</button></div>
+      <div className="row"><button className="btn primary" onClick={sync}>Fetch Facebook and Instagram messages</button></div>
       <p role="status">{note}</p><p>WhatsApp and TikTok cannot be fetched yet. Saving a handle below does not connect the account.</p>
       {CHANNELS.map((c) => <Field key={c} label={c + ' handle or number'} required={false} value={biz.socials?.[c] ?? ''} onChange={(e) => patch(biz.slug, (b) => ({ socials: { ...b.socials, [c]: e.target.value } }))} />)}</div></>
 }

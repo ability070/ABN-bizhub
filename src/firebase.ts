@@ -41,51 +41,79 @@ export const removeNotice = (id: string) => { if (db) deleteDoc(doc(db, 'notices
 // ---------- stores and orders ----------
 export const slugTaken = async (slug: string) => !!db && (await getDoc(doc(db, 'stores', slug))).exists()
 export const placeOrder = async (slug: string, o: Order) => { if (db) await setDoc(doc(db, 'stores', slug, 'orders', o.ref), o) }
-export function watchStore(slug: string) {
-  if (!db) return
-  return onSnapshot(doc(db, 'stores', slug), (s) => { if (s.exists()) put(slug, (b) => b?.email ? {} : ({ ...(b ?? blank('', '', '', slug)), ...s.data() })) })
+export function watchStore(slug: string, done: () => void) {
+  if (!db) return done()
+  let stopPlan: (() => void) | undefined
+  const stopStore = onSnapshot(doc(db, 'stores', slug), (s) => {
+    if (!s.exists()) return done()
+    if (useStore.getState().accounts[slug]?.email) return done() // the owner already has fuller data
+    put(slug, (b) => ({ ...(b ?? blank('', '', '', slug)), ...s.data(), sub: b?.sub ?? null, suspended: !!b?.suspended }))
+    stopPlan ??= onSnapshot(doc(db, 'subscriptions', s.data().owner), (p) => { put(slug, () => plan(p.data())); done() }, done)
+  }, done)
+  return () => { stopStore(); stopPlan?.() }
+}
+const plan = (d?: any) => ({ sub: d?.plan ? { plan: d.plan, status: d.status, endsAt: d.endsAt } : null, suspended: !!d?.suspended })
+const owners: Record<string, string> = {} // business slug -> user id
+/** Plans are changed only by the server. */
+export async function billing(slug: string, body: { action: string; plan?: string; reference?: string }) {
+  const r = await fetch('/api/subscription', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await auth!.currentUser!.getIdToken()) }, body: JSON.stringify({ ...body, target: owners[slug] }) })
+  const d = await r.json().catch(() => ({ error: 'The payment server is not running' }))
+  if (!r.ok) throw new Error(d.error)
+  put(slug, () => plan(d))
 }
 export async function loadBiz(uid: string) {
   const saved = (await getDoc(doc(db!, 'businesses', uid))).data() as Biz | undefined
-  if (saved) useStore.setState((s) => ({ accounts: { ...s.accounts, [saved.slug]: { ...saved, messages: s.accounts[saved.slug]?.messages } }, me: saved.slug }))
+  const sub = saved && plan((await getDoc(doc(db!, 'subscriptions', uid))).data())
+  if (saved) useStore.setState((s) => ({ accounts: { ...s.accounts, [saved.slug]: { ...saved, ...sub, messages: s.accounts[saved.slug]?.messages } }, me: saved.slug }))
   return saved
 }
 export const isAdmin = async (uid: string) => !!db && (await getDoc(doc(db, 'admins', uid))).exists()
 
 if (auth && db) {
-  let stops: (() => void)[] = [], timer = 0
+  let stops: (() => void)[] = [], timer = 0, attached = ''
+  const attach = (slug: string, uid: string) => {
+    if (attached === slug) return
+    attached = slug
+    stops.push(onSnapshot(collection(db, 'stores', slug, 'orders'), (snap) => put(slug, (x) => ({ orders: [...snap.docs.map((d) => d.data() as Order).filter((o) => !x.orders.some((y) => y.ref === o.ref)), ...x.orders] })), failed))
+    stops.push(listen(slug, messages(slug), 'business'))
+    stops.push(onSnapshot(doc(db, 'subscriptions', uid), (p) => put(slug, () => plan(p.data())), failed))
+  }
+  const ready = () => useStore.setState({ ready: true })
   onAuthStateChanged(auth, async (u) => {
-    stops.forEach((s) => s()); stops = []
-    if (!u || u.isAnonymous) return
+    stops.forEach((s) => s()); stops = []; attached = ''
+    if (!u || u.isAnonymous) return ready()
     stops.push(onSnapshot(collection(db, 'notices'), (snap) => useStore.setState({ notices: snap.docs.map((d) => d.data() as Notice).sort((a, b) => b.at - a.at) }), failed))
     if (await isAdmin(u.uid)) {
       useStore.setState({ admin: true, me: null, accounts: {} })
       const watched = new Set<string>()
-      stops.push(onSnapshot(collection(db, 'businesses'), (snap) => snap.docs.forEach((d) => {
+      let plans: Record<string, any> = {}, paid: any[] = []
+      const apply = () => Object.entries(owners).forEach(([slug, id]) => put(slug, () => ({ ...plan(plans[id]), payments: paid.filter((p) => p.uid === id) })))
+      stops.push(onSnapshot(collection(db, 'subscriptions'), (q) => { plans = Object.fromEntries(q.docs.map((d) => [d.id, d.data()])); apply() }, failed))
+      stops.push(onSnapshot(collection(db, 'payments'), (q) => { paid = q.docs.map((d) => d.data()); apply() }, failed))
+      stops.push(onSnapshot(collection(db, 'businesses'), (snap) => { snap.docs.forEach((d) => {
         const b = d.data() as Biz
+        owners[b.slug] = d.id
         useStore.setState((s) => ({ accounts: { ...s.accounts, [b.slug]: { ...b, messages: s.accounts[b.slug]?.messages } } }))
         if (!watched.has(b.slug)) { watched.add(b.slug); stops.push(listen(b.slug, query(messages(b.slug), where('thread', '==', 'admin')), 'admin')) }
-      }), failed))
-      return
+      }); apply() }, failed))
+      return ready()
     }
     const b = await loadBiz(u.uid)
-    const slug = b?.slug ?? useStore.getState().me
-    if (!slug) return
-    stops.push(onSnapshot(collection(db, 'stores', slug, 'orders'), (snap) => put(slug, (x) => ({ orders: [...snap.docs.map((d) => d.data() as Order).filter((o) => !x.orders.some((y) => y.ref === o.ref)), ...x.orders] })), () => {}))
-    // a new account needs its store saved before the chat rules allow reading
-    setTimeout(() => stops.push(listen(slug, messages(slug), 'business')), b ? 0 : 3000)
+    if (b) attach(b.slug, u.uid)
+    ready()
   })
   useStore.subscribe((s, prev) => {
     if ((prev.me && !s.me && !s.admin) || (prev.admin && !s.admin)) { signOut(auth); return }
     const u = auth.currentUser, b = s.me ? s.accounts[s.me] : null
-    if (!u || !b || b.email !== u.email || prev.accounts[b.slug] === b) return
+    if (!u || !b || b.email.toLowerCase() !== u.email?.toLowerCase() || prev.accounts[b.slug] === b) return
     clearTimeout(timer)
     timer = window.setTimeout(async () => {
       const { password, messages: chat, ...safe } = b
-      const pub = { owner: u.uid, name: b.name, slug: b.slug, accent: b.accent, logo: b.logo, banner: b.banner ?? '', whatsapp: b.whatsapp, bank: b.bank ?? null, sub: b.sub, suspended: b.suspended, products: b.products.filter((p) => p.published) }
+      const pub = { owner: u.uid, name: b.name, slug: b.slug, accent: b.accent, logo: b.logo, banner: b.banner ?? '', whatsapp: b.whatsapp, bank: b.bank ?? null, products: b.products.filter((p) => p.published) }
       try {
         await setDoc(doc(db, 'businesses', u.uid), clean({ ...safe, password: '' }))
         await setDoc(doc(db, 'stores', b.slug), clean(pub))
+        attach(b.slug, u.uid)
       } catch { failed() }
     }, 800)
   })
