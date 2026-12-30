@@ -12,3 +12,11 @@ input,select,textarea{border-radius:12px}a.btn{display:inline-grid;place-items:c
 @media(max-width:768px){.burger{display:inline-block}
 .shell>.side{display:none}.shell>.side.open{display:flex;flex-direction:column;overflow:visible;margin:0 0 16px;border:1px solid var(--border);border-radius:20px;box-shadow:0 16px 40px rgba(7,26,18,.18)}
 .top .links{display:none}.top .links.open{display:flex;flex-direction:column;align-items:stretch;width:100%;background:#0E241B;border:1px solid #1E4231;border-radius:20px;padding:20px}.top a.anchor{display:block}}
+.hero{background:radial-gradient(60% 70% at 85% 10%,rgba(18,161,94,.45),transparent),linear-gradient(160deg,#071A12,#0E2E20);color:#EAF5EE;padding:110px 0 80px}
+.hero h1{font-size:clamp(2.4rem,7vw,4.6rem);letter-spacing:-.03em;line-height:1.05;max-width:14ch}
+main section{padding:40px 0;scroll-margin-top:20px}main section>h2{font-size:clamp(1.6rem,4vw,2.4rem);text-align:center}
+#features .card,#pricing .card{border-radius:24px;transition:transform .2s,border-color .2s}
+#features .card:hover,#pricing .card:hover{transform:translateY(-4px);border-color:var(--g-500)}
+#how ol{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));list-style-position:inside;padding:0}
+#how li{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;font-weight:600}
+@media(prefers-reduced-motion:reduce){#features .card,#pricing .card{transition:none}}

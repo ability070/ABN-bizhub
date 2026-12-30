@@ -10,7 +10,10 @@ const app = e.VITE_FIREBASE_API_KEY ? initializeApp({ apiKey: e.VITE_FIREBASE_AP
 export const auth = app && getAuth(app)
 export const db = app && getFirestore(app)
 const clean = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) // Firestore rejects "undefined"
-const failed = () => toast('Online save or load failed. Check your Firestore rules.')
+const failed = (x?: any) => {
+  console.error(x)
+  if (auth?.currentUser) toast(`Could not sync (${x?.code ?? 'unknown'}): ${String(x?.message ?? '').slice(0, 80)}`)
+}
 const put = (slug: string, fn: (b: Biz) => Partial<Biz>) => useStore.getState().patch(slug, fn)
 
 // ---------- chat ----------
@@ -127,7 +130,7 @@ if (auth && db) {
         await setDoc(doc(db, 'businesses', u.uid), clean({ ...safe, password: '' }))
         await setDoc(doc(db, 'stores', b.slug), clean(pub))
         attach(b.slug, u.uid)
-      } catch { failed() }
+      } catch (x) { failed(x) }
     }, 800)
   })
 }

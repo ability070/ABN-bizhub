@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PLANS, naira } from './store'
 import { InstallButton } from './extra'
-const features = [['Products', 'Add stock, prices and photos.'], ['Sales', 'See every order and who bought it.'], ['Expenses', 'Know where the money goes.'], ['Your own store', 'Share one link with buyers.'], ['Direct payments', 'Buyers pay your Paystack account.'], ['Dashboard', 'Revenue and profit at a glance.']]
-const compare = [['Sales and profit reports', 'No', 'Yes'], ['Profit per product', 'No', 'Yes'], ['Store banner', 'No', 'Yes'], ['Products', '25', 'Unlimited'], ['Chart range', '30 days', '90 days'], ['CSV export', 'No', 'Yes'], ['Store accents', '1', '6'], ['Hide “Powered by”', 'No', 'Yes']]
-const faq = [['How long is the trial?', '7 days with your plan’s full features.'], ['What happens when it ends?', 'Your features lock until you pay. Your data stays.'], ['Who receives buyer payments?', 'You do, through your own Paystack account.']]
+const features = [['Products', 'Add stock, prices and photos.'], ['Sales', 'See every order and who bought it.'], ['Expenses', 'Know where the money goes.'], ['Your own store', 'Share one link with buyers.'], ['Direct payments', 'Buyers pay into your own bank account.'], ['Dashboard', 'Revenue and profit at a glance.']]
+const compare = [['AI customer replies', 'No', 'Yes'], ['Sales and profit reports', 'No', 'Yes'], ['Profit per product', 'No', 'Yes'], ['Store banner', 'No', 'Yes'], ['Products', '25', 'Unlimited'], ['Chart range', '30 days', '90 days'], ['CSV export', 'No', 'Yes'], ['Store accents', '1', '6'], ['Hide “Powered by”', 'No', 'Yes']]
+const faq = [['How long is the trial?', '7 days with your plan’s full features.'], ['What happens when it ends?', 'Your features lock until you pay. Your data stays.'], ['Who receives buyer payments?', 'You do. Buyers transfer to your bank account and you confirm it.']]
 export function Home() {
   const [open, setOpen] = useState(false)
   return <>

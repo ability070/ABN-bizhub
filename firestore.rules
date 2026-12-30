@@ -24,15 +24,23 @@ service cloud.firestore {
       function owner() { return signedIn() && get(/databases/$(database)/documents/stores/$(slug)).data.owner == request.auth.uid; }
       allow read: if true;
       allow create: if signedIn() && request.auth.uid == request.resource.data.owner;
-      allow update, delete: if signedIn() && request.auth.uid == resource.data.owner;
+      allow update: if signedIn() && request.auth.uid == resource.data.owner && request.resource.data.owner == resource.data.owner;
+      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
       match /orders/{ref} {
-        allow create: if request.resource.data.status == 'pending';
+        allow create: if signedIn() && request.resource.data.customer == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.keys().hasOnly(['customer', 'ref', 'buyer', 'phone', 'item', 'qty', 'total', 'status', 'at'])
+          && request.resource.data.total is number && request.resource.data.total > 0
+          && request.resource.data.buyer is string && request.resource.data.buyer.size() <= 100
+          && request.resource.data.phone is string && request.resource.data.phone.size() <= 30;
         allow read: if owner() || (signedIn() && resource.data.customer == request.auth.uid);
         allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       }
       match /messages/{id} {
         allow read: if signedIn() && (resource.data.thread == request.auth.uid || owner() || (isAdmin() && resource.data.thread == 'admin'));
-        allow create: if signedIn() && (
+        allow create: if signedIn()
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+          && request.resource.data.get('name', '').size() <= 100 && (
           (request.resource.data.thread == request.auth.uid && request.resource.data.from == 'customer')
           || (owner() && request.resource.data.from in ['business', 'assistant'])
           || (isAdmin() && request.resource.data.thread == 'admin' && request.resource.data.from in ['admin', 'assistant']));

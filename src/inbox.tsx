@@ -16,7 +16,7 @@ export function Composer({ onSend, suggest }: { onSend: (t: string) => void | Pr
   const [text, setText] = useState(''), [busy, setBusy] = useState(false)
   return <form className="row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onSend(text.trim()); setText('') } }}>
     {suggest && <button type="button" className="btn" disabled={busy} onClick={async () => { setBusy(true); setText(await suggest() || 'Thanks for your message. I will get back to you shortly.'); setBusy(false) }}>{busy ? 'Thinking' : 'Suggest reply'}</button>}
-    <input style={{ flex: 1, minWidth: 140 }} aria-label="Message" placeholder="Write a message" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary">Send</button></form>
+    <input style={{ flex: 1, minWidth: 140 }} aria-label="Message" maxLength={2000} placeholder="Write a message" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary">Send</button></form>
 }
 type Row = { key: string; name: string; slug: string; thread: string; list: Msg[]; unread: number }
 function Chat({ rows, me }: { rows: Row[]; me: 'business' | 'admin' }) {
