@@ -7,10 +7,20 @@ export const PRICES = { starter: 500000, professional: 1000000 } // kobo: keep t
 export const DAY = 864e5
 /** Activates a plan only if Paystack confirms the payment. Each reference counts once. */
 export async function grant(reference, expectedUid) {
-  const r = await fetch('https://api.paystack.co/transaction/verify/' + encodeURIComponent(reference), { headers: { Authorization: 'Bearer ' + process.env.PAYSTACK_SECRET_KEY } })
-  const { data } = await r.json()
-  const { uid, plan } = data?.metadata ?? {}
-  if (data?.status !== 'success' || data.currency !== 'NGN' || !uid || data.amount !== PRICES[plan] || (expectedUid && uid !== expectedUid)) throw new Error('Payment could not be verified')
+  const key = (process.env.PAYSTACK_SECRET_KEY || '').trim()
+  if (!key) throw new Error('Server is missing PAYSTACK_SECRET_KEY')
+  const r = await fetch('https://api.paystack.co/transaction/verify/' + encodeURIComponent(String(reference).trim()), { headers: { Authorization: 'Bearer ' + key } })
+  const body = await r.json()
+  const data = body.data
+  if (!r.ok || !data) throw new Error('Paystack refused the check: ' + (body.message || r.status))
+  const meta = typeof data.metadata === 'string' ? JSON.parse(data.metadata || '{}') : data.metadata ?? {}
+  const { uid, plan } = meta
+  // requested_amount is the price asked for; amount can also include fees paid by the customer
+  const price = Number(data.requested_amount ?? data.amount)
+  if (data.status !== 'success') throw new Error('Paystack says this payment is ' + data.status)
+  if (!uid || !PRICES[plan]) throw new Error('This payment has no account or plan attached')
+  if (data.currency !== 'NGN' || price !== PRICES[plan]) throw new Error(`Amount does not match the plan (${data.currency} ${price / 100})`)
+  if (expectedUid && uid !== expectedUid) throw new Error('This payment belongs to another account')
   const subRef = db.doc('subscriptions/' + uid), payRef = db.doc('payments/' + data.reference)
   await db.runTransaction(async (t) => {
     const [paid, sub] = await Promise.all([t.get(payRef), t.get(subRef)])

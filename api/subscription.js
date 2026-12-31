@@ -24,5 +24,5 @@ export default async function handler(req, res) {
       else throw new Error('Nothing to change')
     }
     res.json((await db.doc('subscriptions/' + id).get()).data())
-  } catch (e) { res.status(400).json({ error: e.message }) }
+  } catch (e) { console.error('subscription', action, e.message); res.status(400).json({ error: e.message }) }
 }

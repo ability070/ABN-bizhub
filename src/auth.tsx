@@ -47,7 +47,8 @@ export function ChoosePlan({ biz }: { biz: Biz }) {
     setPaying(null); setProblem('Please wait')
     try { await billing(biz.slug, body); go('/app') } catch (x) { setProblem((x as Error).message + (body.reference ? `. If you were charged, keep this reference: ${body.reference}` : '')) }
   }
-  return <main className="wrap"><h1>Choose your plan</h1><p role="status">{problem}</p><div className="grid">
+  return <main className="wrap"><h1>Choose your plan</h1><p role="status">{problem}</p>
+    <form className="row" onSubmit={(e) => { e.preventDefault(); const reference = String(new FormData(e.currentTarget).get('reference')).trim(); if (reference) change({ action: 'verify', reference }) }}><input name="reference" aria-label="Paystack reference" placeholder="Already paid? Enter the Paystack reference" style={{ flex: 1 }} /><button className="btn">Activate my payment</button></form><div className="grid">
     {(Object.keys(PLANS) as PlanId[]).map((id) => <div className="card" key={id}><h2>{PLANS[id].name}</h2><p className="big">{naira(PLANS[id].price)}</p><p>{id === 'professional' ? 'Unlimited products, sales and profit reports, CSV export, store banner and 6 colours' : 'Up to 25 products, dashboard, expenses and your own store'}</p>
       <div className="row">
         {!biz.sub && <button className="btn primary" onClick={() => change({ action: 'trial', plan: id })}>Start 7-day free trial</button>}
