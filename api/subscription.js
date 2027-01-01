@@ -1,12 +1,13 @@
 import { DAY, PRICES, auth, db, grant } from './_lib.js'
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end()
-  let uid
-  try { ({ uid } = await auth.verifyIdToken((req.headers.authorization || '').replace('Bearer ', ''))) } catch { return res.status(401).json({ error: 'Please log in again' }) }
+  let uid, verified
+  try { ({ uid, email_verified: verified } = await auth.verifyIdToken((req.headers.authorization || '').replace('Bearer ', ''))) } catch { return res.status(401).json({ error: 'Please log in again' }) }
   const { action, plan, reference, target } = req.body
   try {
     let id = uid
     if (action === 'trial') {
+      if (!verified) throw new Error('Confirm your email first')
       if (!PRICES[plan]) throw new Error('Unknown plan')
       const ref = db.doc('subscriptions/' + uid)
       await db.runTransaction(async (t) => {

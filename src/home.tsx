@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Cart } from './cart'
 import { Link } from 'react-router-dom'
 import { PLANS, naira } from './store'
 import { InstallButton } from './extra'
@@ -9,7 +10,8 @@ export function Home() {
   const [open, setOpen] = useState(false)
   return <>
     <nav className="top"><strong>ABN BizHub</strong><button className="btn burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '×' : '☰'}</button><div className={open ? 'links open' : 'links'} onClick={() => setOpen(false)}><a className="anchor" href="#features">Features</a><a className="anchor" href="#how">How it works</a><a className="anchor" href="#pricing">Pricing</a><Link to="/login">Log in</Link><Link className="btn primary" to="/register">Start free trial</Link><InstallButton /></div></nav>
-    <header className="hero"><div className="wrap"><h1 aria-label="Run your business. Sell anywhere.">{'Run your business. Sell anywhere.'.split(' ').map((w, i) => <span aria-hidden key={i} className="w" style={{ animationDelay: i * 90 + 'ms' }}>{w} </span>)}</h1><p className="late">Products, sales, expenses and your own store link, in one place.</p><Link className="btn primary" to="/register" style={{ display: 'inline-grid', placeItems: 'center' }}>Start your 7-day free trial</Link><div className="mock" aria-hidden>{[35, 55, 42, 70, 60, 85, 100].map((h) => <i key={h} style={{ height: h + '%' }} />)}</div></div></header>
+    <header className="hero"><div className="wrap split"><div><h1 aria-label="Run your business. Sell anywhere.">{'Run your business. Sell anywhere.'.split(' ').map((w, i) => <span aria-hidden key={i} className="w" style={{ animationDelay: i * 90 + 'ms' }}>{w} </span>)}</h1><p className="late">Your online store, orders, customer chat and profit, in one place.</p><Link className="btn cta" to="/register">Start your 7-day free trial</Link></div><Cart chips={['🛍️ Your own store', '💬 Customer chat', '📦 Products', '💰 Direct payments', '📊 Sales reports']} /></div></header>
+    <div className="marquee" aria-hidden><div>{'🛒 Sell online  ✦  📲 Share one link  ✦  🏦 Get paid to your bank  ✦  🤖 AI replies on Professional  ✦  '.repeat(6)}</div></div>
     <main className="wrap">
       <section id="features"><h2>What you can do</h2><div className="grid">{features.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div></section>
       <section id="how"><h2>How it works</h2><ol><li>Create your account and choose a plan.</li><li>Add your products and publish them.</li><li>Share your store link and get paid.</li></ol></section>
