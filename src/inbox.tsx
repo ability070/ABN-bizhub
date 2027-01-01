@@ -66,11 +66,11 @@ export function Inbox({ biz }: { biz: Biz }) {
     } catch { setNote('Could not reach the server. Social messages work once the app is deployed with its api folder.') }
   }
   return <><Chat rows={rows} me="business" />
-    <div className="card"><h2>Social channels</h2>
+    {import.meta.env.VITE_SOCIAL === 'on' && <div className="card"><h2>Social channels</h2>
       <Field label="App key from your developer" type="password" required={false} value={key} onChange={(e) => { setKey(e.target.value); localStorage.setItem('abn-key', e.target.value) }} />
       <div className="row"><button className="btn primary" onClick={sync}>Fetch Facebook and Instagram messages</button></div>
       <p role="status">{note}</p><p>WhatsApp and TikTok cannot be fetched yet. Saving a handle below does not connect the account.</p>
-      {CHANNELS.map((c) => <Field key={c} label={c + ' handle or number'} required={false} value={biz.socials?.[c] ?? ''} onChange={(e) => patch(biz.slug, (b) => ({ socials: { ...b.socials, [c]: e.target.value } }))} />)}</div></>
+      {CHANNELS.map((c) => <Field key={c} label={c + ' handle or number'} required={false} value={biz.socials?.[c] ?? ''} onChange={(e) => patch(biz.slug, (b) => ({ socials: { ...b.socials, [c]: e.target.value } }))} />)}</div>}</>
 }
 export function AdminInbox() {
   const accounts = useStore((s) => s.accounts)

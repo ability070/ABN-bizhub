@@ -24,7 +24,7 @@ export default function Shop() {
       <Route index element={isLive(biz) ? <List biz={biz} /> : closed} />
       <Route path="p/:id" element={isLive(biz) ? <Detail biz={biz} /> : closed} />
       <Route path="order/:ref" element={<Receipt biz={biz} />} />
-    </Routes><footer>{(JSON.parse(localStorage.getItem('abn-orders-' + biz.slug) ?? '[]') as string[]).map((r) => <p key={r}><Link to={`/s/${biz.slug}/order/${r}`}>Check order {r}</Link></p>)}Pay the seller by bank transfer{!pro && ' · Powered by ABN BizHub'}</footer></main>{isLive(biz) && <ShopChat key={slug} biz={biz} />}</div>
+    </Routes><footer>Pay the seller by bank transfer{!pro && ' · Powered by ABN BizHub'}</footer></main>{isLive(biz) && <ShopChat key={slug} biz={biz} />}</div>
 }
 function ShopChat({ biz }: { biz: Biz }) {
   const k = 'abn-chat2-' + biz.slug
@@ -58,7 +58,7 @@ function Detail({ biz }: { biz: Biz }) {
     localStorage.setItem(k, JSON.stringify([ref, ...JSON.parse(localStorage.getItem(k) ?? '[]')].slice(0, 5)))
     sessionStorage.setItem('abn-order-' + ref, JSON.stringify({ ref, buyer: f.name, phone: f.phone, item: p!.name, qty, total: p!.price * qty, status: 'pending', at: Date.now() }))
     go(`/s/${biz.slug}/order/${ref}`)
-    if (biz.whatsapp) window.location.assign(`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello ${biz.name}, I have paid ${naira(p!.price * qty)} for ${qty} × ${p!.name}. My name is ${f.name}. Order ${ref}.`)}`)
+    if (biz.whatsapp) window.location.assign(`https://wa.me/${waNumber(biz.whatsapp)}?text=${encodeURIComponent(`Hello ${biz.name}, I have paid ${naira(p!.price * qty)} for ${qty} × ${p!.name}. My name is ${f.name}. Order ${ref}. Track: ${location.origin}/s/${biz.slug}/order/${ref}`)}`)
   }
   return <div className="detail"><div>{p.images?.[shot] ? <img className="pic" src={p.images[shot]} alt={p.name} /> : <Pic p={p} />}
     <div className="thumbs">{(p.images?.length ?? 0) > 1 && p.images!.map((src, i) => <button key={i} className="btn" style={{ padding: 0 }} aria-label={'Photo ' + (i + 1)} onClick={() => setShot(i)}><img src={src} alt="" /></button>)}</div></div>
